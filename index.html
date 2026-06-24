@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Room - Código 1: Propulsión</title>
+    <style>
+        :root {
+            /* Paleta cromática exacta extraída del mapa del Escape Room */
+            --bg-dark-space: #020712;
+            --panel-blue: #0b1a30;
+            --panel-hover: #122b47;
+            
+            /* Colores de Identidad por Código (Mapa) */
+            --c1-blue: #00a2ff;
+            --c2-green: #22c55e;
+            --c3-yellow: #eab308;
+            --c4-cyan: #06b6d4;
+            --c5-purple: #a855f7;
+            --c6-red: #ef4444;
+            
+            --neon-glow: rgba(0, 162, 255, 0.4);
+            --text-white: #ffffff;
+            --text-cyan: #4bc5ff;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark-space);
+            /* Degradado radial simulando la curvatura planetaria de la imagen */
+            background-image: 
+                radial-gradient(circle at 100% 50%, rgba(0, 162, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% -20%, #08162b 0%, transparent 70%);
+            color: var(--text-white);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+            overflow: hidden;
+        }
+
+        /* Estructura del Contenedor con Cortes Hexagonales Exactos del Título */
+        .hud-frame {
+            width: 100%;
+            max-width: 880px;
+            height: 560px;
+            background: rgba(11, 26, 48, 0.75);
+            border: 2px solid var(--c1-blue);
+            box-shadow: 0 0 25px var(--neon-glow), inset 0 0 15px rgba(0, 162, 255, 0.1);
+            padding: 25px 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            /* Corte diagonal en las esquinas superiores e inferiores idéntico al banner principal */
+            clip-path: polygon(25px 0%, calc(100% - 25px) 0%, 100% 25px, 100% calc(100% - 25px), calc(100% - 25px) 100%, 25px 100%, 0% calc(100% - 25px), 0% 25px);
+        }
+
+        /* Marcadores Visuales Técnicos (Líneas HUD) */
+        .hud-frame::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 30px; right: 30px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--text-cyan), transparent);
+        }
+
+        /* Encabezado Superior con Flechas de Dirección >>> */
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 162, 255, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .hud-title {
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hud-title .arrows {
+            color: var(--text-cyan);
+            font-weight: bold;
+            letter-spacing: -2px;
+        }
+
+        .badge-code {
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-white);
+            background: var(--c1-blue);
+            padding: 4px 12px;
+            border-radius: 4px;
+            box-shadow: 0 0 10px var(--neon-glow);
+        }
+
+        .progress-box {
+            width: 100%;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .progress-lbl {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-cyan);
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 162, 255, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--c1-blue), var(--text-cyan));
+            box-shadow: 0 0 8px var(--text-cyan);
+            transition: width 0.3s ease;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-center {
+            text-align: center;
+            max-width: 740px;
+            margin: 0 auto;
+        }
+
+        .welcome-center h2 {
+            font-size: 16px;
+            color: var(--text-cyan);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .welcome-center p {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #cbd5e1;
+            margin-bottom: 15px;
+        }
+
+        .aura-hud-card {
+            background: rgba(0, 162, 255, 0.03);
+            border: 1px dashed var(--c1-blue);
+            border-radius: 6px;
+            padding: 12px 16px;
+            text-align: left;
+            margin-top: 10px;
+        }
+
+        .aura-hud-card strong {
+            color: var(--text-cyan);
+            font-size: 11px;
+            display: block;
+            margin-bottom: 3px;
+            letter-spacing: 0.5px;
+        }
+
+        .aura-hud-card p {
+            font-size: 13px;
+            font-style: italic;
+            color: #94a3b8;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .label-sub-test {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .question-hud-text {
+            font-size: 15.5px;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+
+        .grid-options-hud {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            list-style: none;
+        }
+
+        @media (max-width: 640px) {
+            .grid-options-hud { grid-template-columns: 1fr; gap: 8px; }
+            .hud-frame { height: auto; min-height: 540px; clip-path: none; border-radius: 12px; }
+            .end-game-grid { grid-template-columns: 1fr !important; }
+        }
+
+        .opt-hud-btn {
+            background: rgba(11, 26, 48, 0.6);
+            border: 1px solid rgba(0, 162, 255, 0.3);
+            border-radius: 6px;
+            padding: 14px 16px;
+            color: var(--text-white);
+            font-size: 13.5px;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .opt-hud-btn:hover:not(.disabled) {
+            background: var(--panel-hover);
+            border-color: var(--text-cyan);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+        }
+
+        .opt-hud-btn.correct {
+            background: rgba(34, 197, 94, 0.12) !important;
+            border-color: var(--c2-green) !important;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+        }
+
+        .opt-hud-btn.incorrect {
+            background: rgba(249, 115, 22, 0.12) !important;
+            border-color: var(--warning-orange) !important;
+        }
+
+        .opt-hud-btn.disabled { cursor: not-allowed; opacity: 0.5; }
+
+        .msg-hud-panel {
+            margin-top: 14px;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 13px;
+            line-height: 1.4;
+            display: none;
+        }
+
+        .msg-hud-panel.orange-alert {
+            background: rgba(249, 115, 22, 0.04);
+            border-left: 3px solid var(--warning-orange);
+            color: #ffedd5;
+        }
+
+        .msg-hud-panel.green-alert {
+            background: rgba(34, 197, 94, 0.04);
+            border-left: 3px solid var(--c2-green);
+            color: #f0fdf4;
+        }
+
+        .log-tag {
+            margin-top: 5px;
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--text-cyan);
+            display: block;
+        }
+
+        .math-line {
+            font-family: monospace;
+            background: #030a16;
+            padding: 3px 10px;
+            border-radius: 4px;
+            display: inline-block;
+            margin: 4px 0;
+            border: 1px solid rgba(0, 162, 255, 0.1);
+        }
+
+        .end-game-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 15px;
+            text-align: left;
+            margin: 8px 0;
+        }
+
+        .end-panel-box {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(0, 162, 255, 0.15);
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .end-panel-box h3 {
+            font-size: 12.5px;
+            text-transform: uppercase;
+            color: var(--text-cyan);
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .end-panel-box p, .end-panel-box ul {
+            font-size: 12.5px;
+            line-height: 1.4;
+            color: #cbd5e1;
+        }
+
+        .end-panel-box ul li::before {
+            content: '▪ ';
+            color: var(--text-cyan);
+        }
+
+        .terminal-box {
+            background: #02050b;
+            border: 1px solid rgba(0, 162, 255, 0.2);
+            border-radius: 4px;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .footer-hud {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            border-top: 1px solid rgba(0, 162, 255, 0.2);
+            padding-top: 12px;
+            margin-top: 5px;
+        }
+
+        .btn-action-hud {
+            background: var(--c1-blue);
+            color: #ffffff;
+            border: none;
+            padding: 12px 35px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 0 10px var(--neon-glow);
+            transition: all 0.2s;
+        }
+
+        .btn-action-hud:hover {
+            background: var(--text-cyan);
+            box-shadow: 0 0 15px var(--text-cyan);
+        }
+
+        .btn-hud-forward {
+            background: var(--c2-green);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+            display: none;
+        }
+        .btn-hud-forward:hover { background: #16a34a; box-shadow: 0 0 15px var(--c2-green); }
+    </style>
+</head>
+<body>
+
+    <div class="hud-frame">
+        <div class="hud-corner top-left"></div>
+        <div class="hud-corner top-right"></div>
+        <div class="hud-corner bottom-left"></div>
+        <div class="hud-corner bottom-right"></div>
+
+        <div class="hud-header">
+            <div class="hud-title">
+                <span class="arrows">&gt;&gt;&gt;</span> <span>CÓDIGO 1: PROPULSION</span>
+            </div>
+            <div class="badge-code">CÓDIGO 1</div>
+        </div>
+
+        <div class="progress-box" id="progress-hud-area">
+            <div class="progress-lbl" id="progress-hud-lbl">Prueba 1 de 4</div>
+            <div class="progress-track">
+                <div class="progress-bar-fill" id="progress-hud-fill"></div>
+            </div>
+        </div>
+
+        <div id="screen-welcome" class="screen active">
+            <div class="welcome-center">
+                <h2>El impulso que inicia el despegue</h2>
+                <p>
+                    CAOS-0 bloqueó el cuerpo base del cohete. Para desbloquear las botellas, la tripulación deberá superar cuatro pruebas relacionadas con acción-reacción, cantidad de agua, aire comprimido y cálculo inicial de carga.
+                </p>
+                <div class="aura-hud-card">
+                    <strong>▲ TRANSMISIÓN ENTRANTE // IA AURA:</strong>
+                    <p>“Tripulación, antes de construir deben demostrar que entienden qué impulsa el despegue. No se entregan piezas listas: cada respuesta correcta libera recursos para fabricar el prototipo.”</p>
+                </div>
+            </div>
+            <div class="footer-hud">
+                <button class="btn-action-hud" onclick="startEscapeRoomCode()">Iniciar código</button>
+            </div>
+        </div>
+
+        <div id="dynamic-hud-quiz" style="flex-grow: 1; display: none; flex-direction: column; justify-content: center;"></div>
+
+        <div id="screen-complete" class="screen">
+            <div class="welcome-center" style="max-width: 100%; margin-bottom: auto; padding-top: 10px;">
+                <h2 style="color: var(--text-cyan); font-size: 18px; margin-bottom: 6px;">🔓 CÓDIGO DE PROPULSIÓN SUPERADO</h2>
+                <p style="font-size: 13.5px; margin-bottom: 14px; color: #94a3b8;">La tripulación demostró que comprende cómo se genera el impulso inicial del cohete de agua.</p>
+                
+                <div class="end-game-grid">
+                    <div class="end-panel-box">
+                        <h3>📦 Recurso Desbloqueado: Botellas y cuerpo base</h3>
+                        <p style="margin-bottom: 4px; font-weight: bold; color: var(--text-cyan);">Reclamar con el instructor:</p>
+                        <ul>
+                            <li>Botella plástica.</li>
+                            <li>Cinta.</li>
+                            <li>Marcador.</li>
+                            <li>Tarjeta de selección del cuerpo base.</li>
+                        </ul>
+                    </div>
+                    <div class="end-panel-box">
+                        <h3>🚀 Reto de Construcción</h3>
+                        <p>Seleccionen la botella que será el cuerpo principal del cohete. Verifiquen que no tenga fisuras, deformaciones ni golpes fuertes.</p>
+                    </div>
+                </div>
+
+                <div class="end-panel-box" style="text-align: left; margin-bottom: 12px;">
+                    <h3>📓 Registro en Bitácora</h3>
+                    <div class="terminal-box">
+                        ¿Por qué elegimos esta botella como cuerpo principal del cohete?<br>
+                        Capacidad de la botella: ____ mL | Fracción inicial de agua: ____<br>
+                        Cantidad inicial de agua: ____ mL | Razón de la decisión: ____
+                    </div>
+                </div>
+                
+                <p style="font-size: 13px; font-weight: bold; color: var(--warning-orange);">
+                    Cada respuesta correcta desbloquea materiales, herramientas o permisos; las piezas no llegan hechas. Registren la decisión en la bitácora con su instructor para continuar.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dataset = [
+            {
+                sub: "Prueba 1: Acción y reacción",
+                q: "Cuando un cohete de agua despega, el agua sale expulsada hacia abajo por la boquilla. Según la tercera ley de Newton, ¿qué ocurre con el cohete?",
+                opts: [
+                    { text: "A. El cohete sube porque el agua lo hace más liviano.", ok: false },
+                    { text: "B. El cohete recibe una fuerza hacia arriba porque expulsa agua hacia abajo.", ok: true },
+                    { text: "C. El cohete sube porque el aire exterior lo empuja desde abajo.", ok: false },
+                    { text: "D. El cohete sube únicamente porque la botella tiene forma alargada.", ok: false }
+                ],
+                hint: "Piensen en pares de fuerzas: si el agua sale en una dirección, el cohete recibe una reacción en dirección contraria.",
+                explain: "El cohete expulsa agua hacia abajo. Como reacción, recibe una fuerza hacia arriba. Ese intercambio de fuerzas permite el despegue.",
+                log: "¿Qué elemento sale hacia abajo y qué elemento se mueve hacia arriba?"
+            },
+            {
+                sub: "Prueba 2: Agua, masa e impulso",
+                q: "Dos equipos usan la misma botella y la misma bomba. El Equipo A llena casi toda la botella con agua. El Equipo B usa muy poca agua. ¿Cuál explicación es más correcta?",
+                opts: [
+                    { text: "A. El Equipo A siempre volará más alto porque más agua siempre significa más impulso.", ok: false },
+                    { text: "B. El Equipo B siempre volará más alto porque menos agua siempre significa menos peso.", ok: false },
+                    { text: "C. Ningún extremo es ideal: demasiada agua aumenta mucho la masa, pero muy poca agua puede generar poco impulso.", ok: true },
+                    { text: "D. La cantidad de agua no afecta el vuelo.", ok: false }
+                ],
+                hint: "El agua ayuda a generar impulso, pero también aumenta la masa del cohete.",
+                explain: "El cohete necesita agua para expulsarla y generar impulso. Pero si tiene demasiada, se vuelve muy pesado. Si tiene muy poca, puede no tener suficiente masa expulsada para impulsar bien el vuelo.",
+                log: "¿Por qué no conviene llenar completamente la botella?"
+            },
+            {
+                sub: "Prueba 3: Cálculo de carga inicial",
+                q: "La botella tiene una capacidad de 600 mL. La tripulación decide iniciar con 1/3 de la botella llena de agua. ¿Cuánta agua deben agregar?",
+                opts: [
+                    { text: "A. 100 mL.", ok: false },
+                    { text: "B. 200 mL.", ok: true },
+                    { text: "C. 300 mL.", ok: false },
+                    { text: "D. 400 mL.", ok: false }
+                ],
+                hint: "Para calcular un tercio, divide la capacidad total entre 3.",
+                explain: "600 dividido entre 3 es igual a 200. Por eso, 1/3 de una botella de 600 mL corresponde a 200 mL.",
+                math: "600 mL ÷ 3 = 200 mL",
+                log: "Cantidad inicial de agua elegida por la tripulación: ______ mL"
+            },
+            {
+                sub: "Prueba 4: Aire comprimido",
+                q: "En un cohete de agua, la botella no debe llenarse completamente con agua porque también necesita espacio para aire comprimido. ¿Por qué es importante dejar espacio para el aire?",
+                opts: [
+                    { text: "A. Porque el aire comprimido almacena energía y ayuda a expulsar el agua.", ok: true },
+                    { text: "B. Porque el aire hace que el cohete no necesite aletas.", ok: false },
+                    { text: "C. Porque el aire evita que la botella pese.", ok: false },
+                    { text: "D. Porque el aire impide que el agua salga.", ok: false }
+                ],
+                hint: "Sin aire comprimido, no hay suficiente presión para expulsar el agua con fuerza.",
+                explain: "El aire comprimido funciona como una reserva de energía. Cuando se libera la presión, ese aire empuja el agua hacia afuera y ayuda a producir el impulso.",
+                log: "¿Por qué nuestro cohete necesita agua y aire, no solo agua?"
+            }
+        ];
+
+        let indexPointer = 0;
+
+        function startEscapeRoomCode() {
+            document.getElementById('screen-welcome').classList.remove('active');
+            document.getElementById('screen-welcome').style.display = 'none';
+            
+            const quizContainer = document.getElementById('dynamic-hud-quiz');
+            quizContainer.style.display = 'flex';
+            
+            document.getElementById('progress-hud-area').style.display = 'block';
+            buildHudDom();
+            showHudStage(0);
+        }
+
+        function buildHudDom() {
+            const container = document.getElementById('dynamic-hud-quiz');
+            container.innerHTML = '';
+
+            dataset.forEach((step, idx) => {
+                const screen = document.createElement('div');
+                screen.className = 'screen';
+                screen.id = `hud-stage-${idx}`;
+
+                let optionsLayout = '';
+                step.opts.forEach((opt, oIdx) => {
+                    optionsLayout += `
+                        <button class="opt-hud-btn" id="btn-hud-opt-${idx}-${oIdx}" onclick="validateHudResponse(${idx}, ${oIdx}, ${opt.ok})">
+                            ${opt.text}
+                        </button>
+                    `;
+                });
+
+                let mathMarkup = step.math ? `<div class="math-line">${step.math}</div>` : '';
+
+                screen.innerHTML = `
+                    <div class="label-sub-test">${step.sub}</div>
+                    <p class="question-hud-text">${step.q}</p>
+                    <div class="grid-options-hud">${optionsLayout}</div>
+                    
+                    <div class="msg-hud-panel orange-alert" id="hint-panel-${idx}">
+                        ⚠️ <strong>ALERTA // PISTA DE SISTEMA:</strong> ${step.hint}
+                    </div>
+                    
+                    <div class="msg-hud-panel green-alert" id="success-panel-${idx}">
+                        📡 <strong>TELEMÁTRICA VERIFICADA:</strong> ${step.explain}
+                        <br>${mathMarkup}
+                        <span class="log-tag">✏️ ACCIÓN EN BITÁCORA: ${step.log}</span>
+                    </div>
+
+                    <div class="footer-hud" style="border:none; padding:0; margin-top:15px;">
+                        <button class="btn-action-hud btn-hud-forward" id="btn-next-${idx}" onclick="moveNextHudStage()">Continuar</button>
+                    </div>
+                `;
+                container.appendChild(screen);
+            });
+        }
+
+        function showHudStage(idx) {
+            indexPointer = idx;
+            document.getElementById('progress-hud-lbl').innerText = `Prueba ${idx + 1} de ${dataset.length}`;
+            
+            const fill = document.getElementById('progress-hud-fill');
+            const percent = ((idx + 1) / dataset.length) * 100;
+            fill.style.width = `${percent}%`;
+
+            document.getElementById(`hud-stage-${idx}`).classList.add('active');
+        }
+
+        function validateHudResponse(stageIdx, optIdx, isValid) {
+            const hintPanel = document.getElementById(`hint-panel-${stageIdx}`);
+            const successPanel = document.getElementById(`success-panel-${stageIdx}`);
+            const nextBtn = document.getElementById(`btn-next-${stageIdx}`);
+            const group = document.querySelectorAll(`#hud-stage-${stageIdx} .opt-hud-btn`);
+
+            if (isValid) {
+                hintPanel.style.display = 'none';
+                successPanel.style.display = 'block';
+                nextBtn.style.display = 'inline-block';
+
+                group.forEach((btn, id) => {
+                    btn.classList.add('disabled');
+                    if (id === optIdx) btn.classList.add('correct');
+                    else btn.classList.remove('incorrect');
+                });
+            } else {
+                successPanel.style.display = 'none';
+                hintPanel.style.display = 'block';
+                
+                group.forEach((btn, id) => {
+                    if (id === optIdx) btn.classList.add('incorrect');
+                });
+            }
+        }
+
+        function moveNextHudStage() {
+            document.getElementById(`hud-stage-${indexPointer}`).classList.remove('active');
+            let nextIndex = indexPointer + 1;
+
+            if (nextIndex < dataset.length) {
+                showHudStage(nextIndex);
+            } else {
+                showHudCompleteScreen();
+            }
+        }
+
+        function showHudCompleteScreen() {
+            document.getElementById('dynamic-hud-quiz').style.display = 'none';
+            document.getElementById('progress-hud-area').style.display = 'none';
+            document.getElementById('screen-complete').classList.add('active');
+        }
+    </script>
+</body>
+</html>
